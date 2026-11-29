@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { isValidPhone, normalizePhone } from '../lib/format'
+import { getTeamProfile } from '../lib/session'
 
 function Field({ label, error, children }) {
   return (
@@ -27,9 +28,26 @@ export default function Entry() {
     phone: participant?.phone ?? '',
   }))
   const [errors, setErrors] = useState({})
+  const [autoLoaded, setAutoLoaded] = useState(Boolean(participant?.teamId))
 
   const update = (event) => {
     const { name, value } = event.target
+    if (name === 'teamId') {
+      const existing = getTeamProfile(value.trim())
+      if (existing) {
+        setForm({
+          teamId: value,
+          leaderName: existing.leaderName ?? '',
+          tableNumber: existing.tableNumber ?? '',
+          phone: existing.phone ?? '',
+        })
+        setAutoLoaded(true)
+        setErrors({})
+        return
+      } else {
+        setAutoLoaded(false)
+      }
+    }
     setForm((prev) => ({ ...prev, [name]: value }))
     setErrors((prev) => ({ ...prev, [name]: undefined }))
   }
@@ -68,6 +86,18 @@ export default function Entry() {
           <p>Tell us where you're sitting and we'll bring your order over.</p>
         </div>
 
+        {participant?.teamId && (
+          <div className="panel" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 16px', background: 'var(--surface-2)', marginBottom: 16 }}>
+            <div>
+              <span className="eyebrow" style={{ fontSize: 10 }}>Active Profile</span>
+              <p style={{ margin: 0, fontWeight: 700 }}>{participant.teamId} · Table {participant.tableNumber}</p>
+            </div>
+            <Link to="/products" className="btn btn-secondary btn-sm">
+              Continue to Menu →
+            </Link>
+          </div>
+        )}
+
         <Field label="Team ID" error={errors.teamId}>
           <input
             name="teamId"
@@ -81,6 +111,11 @@ export default function Entry() {
             maxLength={40}
           />
         </Field>
+        {autoLoaded && form.teamId && (
+          <p style={{ color: 'var(--accent-strong)', fontSize: 12, marginTop: -6, marginBottom: 12 }}>
+            ✓ Auto-loaded details for team <strong>{form.teamId}</strong>
+          </p>
+        )}
 
         <Field label="Team leader name" error={errors.leaderName}>
           <input

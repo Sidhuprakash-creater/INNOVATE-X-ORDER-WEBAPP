@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useApp } from '../context/AppContext'
 import { orderService } from '../services/orderService'
 import { supabase } from '../lib/supabase'
 import Loading from '../components/Loading'
@@ -7,13 +8,15 @@ import ErrorMessage from '../components/ErrorMessage'
 import { formatDateTime, formatMoney, formatTime, PAYMENT_LABELS } from '../lib/format'
 
 export default function History() {
+  const { participant } = useApp()
+  const teamId = participant?.teamId
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
   const load = useCallback(async (background = false) => {
     if (!background) setLoading(true)
-    const { data, error } = await orderService.listMyOrders()
+    const { data, error } = await orderService.listMyOrders(teamId)
     if (error && !background) {
       setError(error.message || 'Could not load your orders.')
     } else if (data) {
@@ -21,7 +24,7 @@ export default function History() {
       setError(null)
     }
     if (!background) setLoading(false)
-  }, [])
+  }, [teamId])
 
   useEffect(() => {
     load()
@@ -51,9 +54,11 @@ export default function History() {
     <div className="page page--narrow history-page">
       <header className="page-head">
         <div>
-          <span className="eyebrow">Your Activity</span>
+          <span className="eyebrow">{teamId ? `Team ${teamId}` : 'Your Activity'}</span>
           <h1>Order History</h1>
-          <p className="muted">Track active orders and review past deliveries.</p>
+          <p className="muted">
+            {teamId ? `Orders for Table ${participant?.tableNumber ?? ''} · Team ${teamId}` : 'Track active orders and review past deliveries.'}
+          </p>
         </div>
         <Link to="/products" className="btn btn-secondary btn-sm">
           Menu

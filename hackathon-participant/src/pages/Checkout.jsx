@@ -58,7 +58,7 @@ export default function Checkout() {
       if (error) throw error
 
       clearCart()
-      recordPlacedOrder(order.id)
+      recordPlacedOrder(order.id, participant.teamId)
       navigate(`/order/${order.id}`, { replace: true })
     } catch (error) {
       const explained = explainOrderError(error)

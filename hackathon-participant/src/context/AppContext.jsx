@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useProducts } from '../hooks/useProducts'
-import { ensureParticipantSession } from '../lib/session'
+import { ensureParticipantSession, getActiveTeamProfile, saveTeamProfile } from '../lib/session'
 import { lineTotal } from '../lib/format'
 
 const AppContext = createContext(null)
@@ -8,7 +8,19 @@ const AppContext = createContext(null)
 export const MAX_QUANTITY = 20
 
 export function AppProvider({ children }) {
-  const [participant, setParticipant] = useState(null)
+  const [participant, setParticipantState] = useState(() => getActiveTeamProfile())
+
+  const setParticipant = useCallback((next) => {
+    if (!next) {
+      setParticipantState(null)
+      try {
+        localStorage.removeItem('hackathon_active_profile')
+      } catch {}
+      return
+    }
+    const saved = saveTeamProfile(next)
+    setParticipantState(saved)
+  }, [])
   const [cart, setCart] = useState([]) // [{ productId, quantity }]
   const [session, setSession] = useState({ status: 'starting', error: null })
   const productsState = useProducts()

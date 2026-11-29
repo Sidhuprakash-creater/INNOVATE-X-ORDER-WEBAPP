@@ -31,22 +31,37 @@ export const orderService = {
       .maybeSingle()
   },
 
-  /** All orders placed by this participant. */
-  async listMyOrders() {
-    const localIds = getPlacedOrderIds()
+  /** All orders placed by this participant or team. */
+  async listMyOrders(teamId) {
+    const normalizedTeamId = teamId ? teamId.trim().toUpperCase() : null
+    const localIds = getPlacedOrderIds(normalizedTeamId)
 
-    // Query orders matching current user session
+    // 1. Query orders matching current team_id if provided
+    if (normalizedTeamId) {
+      const { data: teamOrders, error: teamError } = await supabase
+        .from('orders')
+        .select('*, items:order_items(product_id, product_name, price, quantity)')
+        .eq('team_id', normalizedTeamId)
+        .order('created_at', { ascending: false })
+
+      if (!teamError && teamOrders && teamOrders.length > 0) {
+        teamOrders.forEach((o) => recordPlacedOrder(o.id, normalizedTeamId))
+        return { data: teamOrders, error: null }
+      }
+    }
+
+    // 2. Query orders matching current user session
     const { data: serverOrders, error } = await supabase
       .from('orders')
       .select('*, items:order_items(product_id, product_name, price, quantity)')
       .order('created_at', { ascending: false })
 
     if (!error && serverOrders && serverOrders.length > 0) {
-      serverOrders.forEach((o) => recordPlacedOrder(o.id))
+      serverOrders.forEach((o) => recordPlacedOrder(o.id, o.team_id))
       return { data: serverOrders, error: null }
     }
 
-    // Fallback if session rotated or query was empty: look up by saved IDs
+    // 3. Fallback if session rotated or query was empty: look up by saved IDs
     if (localIds.length > 0) {
       const { data: fallbackOrders, error: fallbackError } = await supabase
         .from('orders')
