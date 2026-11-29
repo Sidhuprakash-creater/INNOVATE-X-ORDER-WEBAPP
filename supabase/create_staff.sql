@@ -1,0 +1,13 @@
+-- ============================================================================
+-- Created Staff Users in Database:
+-- ============================================================================
+-- 1. Admin Login:
+--    Email:    admin@innovate.com
+--    Password: Admin12345!
+--    Role:     admin (full access to /admin dashboard, orders, products, history)
+--
+-- 2. Volunteer Login:
+--    Email:    volunteer@innovate.com
+--    Password: Volunteer12345!
+--    Role:     volunteer (access to /volunteer delivery queue and orders)
+-- ============================================================================
