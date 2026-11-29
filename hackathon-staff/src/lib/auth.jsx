@@ -36,14 +36,14 @@ export function AuthProvider({ children }) {
   stateRef.current = state
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => loadProfile(data.session?.user ?? null))
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
+    supabase.auth.getSession().then(({ data }) => loadProfile(data?.session?.user ?? null)).catch(() => setState({ status: 'ready', user: null, profile: null, error: null }))
+    const { data: { subscription } = {} } = supabase.auth.onAuthStateChange((_event, session) => {
       // Never await Supabase calls inside this callback; defer with a timeout.
       setTimeout(() => loadProfile(session?.user ?? null), 0)
     })
     return () => {
       requestId.current++
-      subscription.unsubscribe()
+      subscription?.unsubscribe()
     }
   }, [loadProfile])
 
