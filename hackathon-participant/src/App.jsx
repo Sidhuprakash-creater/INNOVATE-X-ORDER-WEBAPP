@@ -9,6 +9,7 @@ import Products from './pages/Products'
 import CartPage from './pages/Cart'
 import Checkout from './pages/Checkout'
 import Order from './pages/Order'
+import History from './pages/History'
 
 /** Pages that need a participant session and a filled-in entry form. */
 function RequireParticipant() {
@@ -38,8 +39,9 @@ function Shell() {
             <Route path="/cart" element={<CartPage />} />
             <Route path="/checkout" element={<Checkout />} />
           </Route>
-          {/* Tracking stays reachable after a reload, without the entry form. */}
+          {/* Tracking and history stay reachable directly */}
           <Route path="/order/:orderId" element={<Order />} />
+          <Route path="/history" element={<History />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

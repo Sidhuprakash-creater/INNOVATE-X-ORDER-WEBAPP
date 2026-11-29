@@ -505,6 +505,136 @@ img {
   color: var(--success);
 }
 
+.badge--pending {
+  background: rgba(251, 191, 36, 0.15);
+  color: var(--pending);
+}
+
+.topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.topbar__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.topbar__btn:hover {
+  background: var(--surface-2);
+  border-color: var(--accent);
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.order-history-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.order-history-card--delivered {
+  border-left: 3px solid var(--success);
+}
+
+.order-history-card--pending {
+  border-left: 3px solid var(--pending);
+}
+
+.order-history-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.order-history-card__number {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+  margin-right: 8px;
+}
+
+.order-history-card__time {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.order-history-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.order-history-card__meta strong {
+  color: var(--text);
+}
+
+.order-history-card__items {
+  list-style: none;
+  padding: 10px 12px;
+  margin: 0;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.order-history-card__items li {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.order-history-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.order-history-card__total {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+
+.order-history-card__total strong {
+  font-size: 15px;
+  color: var(--text);
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+}
+
+.empty-state__icon {
+  font-size: 40px;
+  margin-bottom: 12px;
+}
+
 .stepper {
   display: inline-flex;
   align-items: center;

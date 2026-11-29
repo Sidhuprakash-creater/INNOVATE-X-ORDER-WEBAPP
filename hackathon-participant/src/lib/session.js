@@ -37,3 +37,29 @@ function explain(error) {
   }
   return error.message || 'Could not start a session. Please try again.'
 }
+
+const ORDERS_KEY = 'hackathon_orders'
+
+/** Records a newly placed order ID to local storage so history survives session resets. */
+export function recordPlacedOrder(orderId) {
+  if (!orderId) return
+  try {
+    const raw = localStorage.getItem(ORDERS_KEY)
+    const list = raw ? JSON.parse(raw) : []
+    if (!list.includes(orderId)) {
+      list.unshift(orderId)
+      localStorage.setItem(ORDERS_KEY, JSON.stringify(list.slice(0, 50)))
+    }
+  } catch {}
+}
+
+/** Returns all order IDs placed from this device. */
+export function getPlacedOrderIds() {
+  try {
+    const raw = localStorage.getItem(ORDERS_KEY)
+    return raw ? JSON.parse(raw) : []
+  } catch {
+    return []
+  }
+}
+

@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext'
 import Cart from '../components/Cart'
 import ErrorMessage from '../components/ErrorMessage'
 import { formatMoney, formatPhone, uuid } from '../lib/format'
+import { recordPlacedOrder } from '../lib/session'
 import { PAYMENT_METHODS, isValidPaymentMethod } from '../lib/payment'
 import { productService } from '../services/productService'
 import { orderService, explainOrderError } from '../services/orderService'
@@ -57,6 +58,7 @@ export default function Checkout() {
       if (error) throw error
 
       clearCart()
+      recordPlacedOrder(order.id)
       navigate(`/order/${order.id}`, { replace: true })
     } catch (error) {
       const explained = explainOrderError(error)

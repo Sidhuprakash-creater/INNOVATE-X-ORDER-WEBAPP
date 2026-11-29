@@ -120,11 +120,20 @@ export default function Order() {
 
       <OrderStatus status={order.order_status} />
 
-      {delivered && (
-        <Link to="/products" className="btn btn-primary btn-block">
-          Order more snacks
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
+        {delivered ? (
+          <Link to="/products" className="btn btn-primary btn-block">
+            Order more snacks
+          </Link>
+        ) : (
+          <Link to="/products" className="btn btn-secondary btn-block">
+            ← Browse Menu
+          </Link>
+        )}
+        <Link to="/history" className="btn btn-ghost btn-block" style={{ textAlign: 'center' }}>
+          View all your orders
         </Link>
-      )}
+      </div>
     </div>
   )
 }

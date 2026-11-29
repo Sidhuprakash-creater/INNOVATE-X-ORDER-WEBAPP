@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase'
+import { getPlacedOrderIds, recordPlacedOrder } from '../lib/session'
 
 /**
  * Creates the order through a database function (SECURITY DEFINER). The server
@@ -28,6 +29,37 @@ export const orderService = {
       .select('*, items:order_items(product_id, product_name, price, quantity)')
       .eq('id', orderId)
       .maybeSingle()
+  },
+
+  /** All orders placed by this participant. */
+  async listMyOrders() {
+    const localIds = getPlacedOrderIds()
+
+    // Query orders matching current user session
+    const { data: serverOrders, error } = await supabase
+      .from('orders')
+      .select('*, items:order_items(product_id, product_name, price, quantity)')
+      .order('created_at', { ascending: false })
+
+    if (!error && serverOrders && serverOrders.length > 0) {
+      serverOrders.forEach((o) => recordPlacedOrder(o.id))
+      return { data: serverOrders, error: null }
+    }
+
+    // Fallback if session rotated or query was empty: look up by saved IDs
+    if (localIds.length > 0) {
+      const { data: fallbackOrders, error: fallbackError } = await supabase
+        .from('orders')
+        .select('*, items:order_items(product_id, product_name, price, quantity)')
+        .in('id', localIds)
+        .order('created_at', { ascending: false })
+
+      if (!fallbackError && fallbackOrders) {
+        return { data: fallbackOrders, error: null }
+      }
+    }
+
+    return { data: serverOrders ?? [], error }
   },
 }
 
