@@ -2,8 +2,9 @@
 
 A production-ready, minimal, fast, and real-time snack delivery system built for college hackathons.
 
-- **Participant App** (`hackathon-participant`): Mobile-first, zero login friction (team ID, table number, phone number), live stock browsing, cart, checkout with cash/UPI, and real-time order tracking.
-- **Staff App** (`hackathon-staff`): Role-based access (Admin & Volunteer). Real-time pending order queue with **Swipe-to-Deliver**, delivery history, 1-click product out-of-stock toggling, and live financial & order metrics.
+- **Participant App** (`hackathon-participant` - Port `5173`): Mobile-first, team ID persistence, live stock browsing, cart, checkout with cash/UPI, live order tracking, and order history linked to Team ID.
+- **Staff App** (`hackathon-staff` - Port `5174`): Role-based access (Admin & Volunteer). Live dashboard, stock toggling, order analytics, audit log, and instant cross-tab role synchronization.
+- **Dedicated Volunteer App** (`hackathon-volunteer` - Port `5175`): Delivery runner app with volunteer name identification and table **Team ID Handover Verification** to confirm the order before unlocking the "Swipe to Deliver" slider.
 - **Supabase Backend**: Single source of truth. PostgreSQL schema, Row Level Security (RLS), atomic RPC order placement with database-level concurrency locks, and Realtime publications.
 
 ---
@@ -12,33 +13,43 @@ A production-ready, minimal, fast, and real-time snack delivery system built for
 
 ```
 INNOVATE 6.0 order webapp/
-├── hackathon-participant/            # APP 1: Participant Portal (e.g., participant.hackathon.com)
+├── hackathon-participant/            # APP 1: Participant Portal (http://localhost:5173)
 │   ├── src/
 │   │   ├── components/               # Cart, OrderStatus, ProductCard, QuantityStepper, Header, Loading, ErrorMessage
 │   │   ├── context/AppContext.jsx    # Session, Cart & Product availability provider
 │   │   ├── hooks/                    # useProducts (Realtime sync), useOrderRealtime
 │   │   ├── lib/                      # Supabase client, formatters, session persistence
-│   │   ├── pages/                    # Entry, Products, Cart, Checkout, Order tracking
+│   │   ├── pages/                    # Entry, Products, Cart, Checkout, Order, History
 │   │   ├── services/                 # orderService, productService
 │   │   ├── App.jsx & main.jsx
 │   │   └── styles.css
-│   ├── .env.example
 │   ├── package.json
 │   └── vite.config.js
 │
-├── hackathon-staff/                  # APP 2: Staff Portal (e.g., staff.hackathon.com)
+├── hackathon-staff/                  # APP 2: Staff Portal (http://localhost:5174)
 │   ├── src/
-│   │   ├── components/               # DeliverySlider, OrderCard, OrdersTable, ProductForm, ProductToggle, etc.
+│   │   ├── components/               # DeliverySlider, OrderCard (Team ID verify), OrdersTable, ProductForm, ErrorBoundary
 │   │   ├── hooks/                    # useRealtimeOrders, useRealtimeProducts, useRealtimeQuery
-│   │   ├── lib/                      # Supabase client, Auth state, role guards
+│   │   ├── lib/                      # Supabase client, Auth state, role sync across tabs
 │   │   ├── pages/
 │   │   │   ├── admin/                # Dashboard, Orders, Products, History
-│   │   │   ├── volunteer/            # Dashboard (Pending queue with slide-to-deliver), Orders (Delivered history)
-│   │   │   └── Login.jsx
+│   │   │   ├── volunteer/            # Deliveries queue with verification slider, Delivered history
+│   │   │   └── Login.jsx             # Role-based login (Admin/Volunteer)
 │   │   ├── services/                 # orderService, productService, staffService
 │   │   ├── App.jsx & main.jsx
 │   │   └── styles.css
-│   ├── .env.example
+│   ├── package.json
+│   └── vite.config.js
+│
+├── hackathon-volunteer/              # APP 3: Dedicated Volunteer Runner App (http://localhost:5175)
+│   ├── src/
+│   │   ├── components/               # DeliverySlider, OrderCard with Team ID check, VolunteerNameModal
+│   │   ├── hooks/                    # useRealtimeOrders
+│   │   ├── lib/                      # Supabase client, volunteer session & name persistence
+│   │   ├── pages/                    # PendingOrders (table cards & verification), DeliveredOrders
+│   │   ├── services/                 # orderService
+│   │   ├── App.jsx & main.jsx
+│   │   └── styles.css
 │   ├── package.json
 │   └── vite.config.js
 │

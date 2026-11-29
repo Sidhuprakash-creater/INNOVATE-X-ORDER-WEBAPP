@@ -9,7 +9,7 @@ const COMPLETE_RATIO = 0.9 // how far the knob must travel to confirm
  * request is in flight, and once delivered, the control locks so the same
  * order cannot be delivered twice by accident.
  */
-export default function DeliverySlider({ delivered = false, busy = false, onConfirm }) {
+export default function DeliverySlider({ delivered = false, busy = false, disabled = false, onConfirm, disabledMessage = '' }) {
   const trackRef = useRef(null)
   const knobRef = useRef(null)
   const gesture = useRef(null)
@@ -18,7 +18,7 @@ export default function DeliverySlider({ delivered = false, busy = false, onConf
 
   const [offset, setOffset] = useState(0)
   const [dragging, setDragging] = useState(false)
-  const locked = delivered || busy
+  const locked = delivered || busy || disabled
 
   const maxTravel = () => {
     const track = trackRef.current
@@ -77,8 +77,14 @@ export default function DeliverySlider({ delivered = false, busy = false, onConf
 
   const max = maxTravel()
   const progress = locked || max <= 0 ? 1 : Math.min(1, offset / max)
-  const knobX = locked ? max : offset
-  const text = delivered ? '✓ Delivered' : busy ? 'Marking…' : 'Swipe to mark delivered →'
+  const knobX = locked ? (delivered ? max : 0) : offset
+  const text = delivered
+    ? '✓ Delivered'
+    : busy
+      ? 'Marking…'
+      : disabled
+        ? disabledMessage || 'Verify Team ID to unlock →'
+        : 'Swipe to mark delivered →'
 
   return (
     <div ref={trackRef} className={`slider ${locked ? 'slider--done' : ''} ${dragging ? 'slider--dragging' : ''}`}>

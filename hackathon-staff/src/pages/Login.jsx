@@ -27,7 +27,7 @@ export default function Login() {
   const [failure, setFailure] = useState(null)
   const [busy, setBusy] = useState(false)
 
-  if (status === 'loading') return <Loading full />
+  if (status === 'loading' && user) return <Loading full label="Loading staff profile…" />
   if (user && profile) return <Navigate to={profile.role === 'admin' ? '/admin' : '/volunteer'} replace />
 
   const selectRole = (newRole) => {
