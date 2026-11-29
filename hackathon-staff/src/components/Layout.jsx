@@ -2,13 +2,19 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 
 export default function Layout() {
-  const { profile, signOut } = useAuth()
+  const { profile, signOut, switchRole } = useAuth()
   const navigate = useNavigate()
   const isAdmin = profile.role === 'admin'
 
   const leave = async () => {
     await signOut()
     navigate('/login', { replace: true })
+  }
+
+  const toggleRole = (targetRole) => {
+    if (profile.role === targetRole) return
+    switchRole(targetRole)
+    navigate(targetRole === 'admin' ? '/admin' : '/volunteer')
   }
 
   return (
@@ -43,8 +49,25 @@ export default function Layout() {
         </nav>
 
         <div className="user">
+          {/* Real-time cross-tab role switcher */}
+          <div className="role-switcher" role="group" aria-label="Role switcher" title="Change role (syncs live across all open tabs)">
+            <button
+              type="button"
+              className={`role-switcher__tab ${isAdmin ? 'role-switcher__tab--active' : ''}`}
+              onClick={() => toggleRole('admin')}
+            >
+              Admin
+            </button>
+            <button
+              type="button"
+              className={`role-switcher__tab ${!isAdmin ? 'role-switcher__tab--active' : ''}`}
+              onClick={() => toggleRole('volunteer')}
+            >
+              Volunteer
+            </button>
+          </div>
+
           <span className="user__name">{profile.name}</span>
-          <span className={`badge ${isAdmin ? 'badge--accent' : 'badge--neutral'}`}>{profile.role}</span>
           <button type="button" className="btn btn-ghost btn-sm" onClick={leave}>
             Sign out
           </button>

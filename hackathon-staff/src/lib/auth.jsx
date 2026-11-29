@@ -3,6 +3,14 @@ import { supabase } from './supabase'
 import { staffService, explainSignInError } from '../services/staffService'
 
 const AuthContext = createContext(null)
+const ROLE_SYNC_STORAGE_KEY = 'hackathon_staff_role_sync'
+
+let broadcastChannel = null
+try {
+  if (typeof BroadcastChannel !== 'undefined') {
+    broadcastChannel = new BroadcastChannel('staff_role_sync_channel')
+  }
+} catch {}
 
 /**
  * Supabase session + the staff profile (role) that goes with it.
@@ -41,11 +49,92 @@ export function AuthProvider({ children }) {
       // Never await Supabase calls inside this callback; defer with a timeout.
       setTimeout(() => loadProfile(session?.user ?? null), 0)
     })
+
+    // 1. Cross-tab sync via BroadcastChannel
+    const handleBroadcast = (event) => {
+      if (event.data?.type === 'ROLE_CHANGED' && event.data.role) {
+        setState((prev) => {
+          if (!prev.profile || prev.profile.role === event.data.role) return prev
+          return { ...prev, profile: { ...prev.profile, role: event.data.role } }
+        })
+      }
+    }
+    broadcastChannel?.addEventListener('message', handleBroadcast)
+
+    // 2. Cross-tab sync fallback via window storage event
+    const handleStorage = (event) => {
+      if (event.key === ROLE_SYNC_STORAGE_KEY && event.newValue) {
+        try {
+          const parsed = JSON.parse(event.newValue)
+          if (parsed.role) {
+            setState((prev) => {
+              if (!prev.profile || prev.profile.role === parsed.role) return prev
+              return { ...prev, profile: { ...prev.profile, role: parsed.role } }
+            })
+          }
+        } catch {}
+      }
+    }
+    window.addEventListener('storage', handleStorage)
+
+    // 3. Live Supabase Realtime updates on staff_profiles table
+    const profileChannel = supabase
+      ?.channel('staff-profile-realtime-sync')
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'staff_profiles' },
+        (payload) => {
+          if (payload.new && stateRef.current.user && payload.new.user_id === stateRef.current.user.id) {
+            setState((prev) => ({
+              ...prev,
+              profile: prev.profile ? { ...prev.profile, role: payload.new.role, name: payload.new.name } : payload.new,
+            }))
+          }
+        },
+      )
+      .subscribe()
+
     return () => {
       requestId.current++
       subscription?.unsubscribe()
+      profileChannel?.unsubscribe()
+      broadcastChannel?.removeEventListener('message', handleBroadcast)
+      window.removeEventListener('storage', handleStorage)
     }
   }, [loadProfile])
+
+  /**
+   * Switch role and instantly broadcast to all other open tabs in real-time
+   */
+  const switchRole = useCallback(async (newRole) => {
+    if (!newRole || !stateRef.current.profile) return
+    const currentProfile = stateRef.current.profile
+    const updated = { ...currentProfile, role: newRole }
+    
+    // Update local state immediately
+    setState((prev) => ({ ...prev, profile: updated }))
+
+    // Broadcast across all open tabs
+    try {
+      broadcastChannel?.postMessage({ type: 'ROLE_CHANGED', role: newRole, userId: stateRef.current.user?.id })
+    } catch {}
+
+    try {
+      localStorage.setItem(ROLE_SYNC_STORAGE_KEY, JSON.stringify({ role: newRole, timestamp: Date.now() }))
+    } catch {}
+
+    // Persist to Supabase if signed in
+    if (stateRef.current.user?.id) {
+      try {
+        await supabase
+          .from('staff_profiles')
+          .update({ role: newRole })
+          .eq('user_id', stateRef.current.user.id)
+      } catch (e) {
+        console.warn('Could not update role in database:', e)
+      }
+    }
+  }, [])
 
   const signIn = useCallback(async (email, password) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password })
@@ -61,7 +150,7 @@ export function AuthProvider({ children }) {
     loadProfile(user)
   }, [loadProfile])
 
-  return <AuthContext.Provider value={{ ...state, signIn, signOut, retry }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ ...state, signIn, signOut, retry, switchRole }}>{children}</AuthContext.Provider>
 }
 
 export function useAuth() {
