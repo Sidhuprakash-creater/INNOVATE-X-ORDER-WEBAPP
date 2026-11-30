@@ -106,8 +106,8 @@ export default function Login() {
         <div style={{ marginTop: '16px', textAlign: 'center', fontSize: '13px', color: 'var(--muted)', borderTop: '1px solid var(--border)', paddingTop: '16px' }}>
           <span>Looking for the Volunteer Portal?</span>
           <div style={{ marginTop: '4px' }}>
-            <a href="http://localhost:5175" style={{ color: 'var(--accent-strong)', fontWeight: 600 }}>
-              Open Dedicated Volunteer App (Port 5175) →
+            <a href={import.meta.env.VITE_VOLUNTEER_URL || 'http://localhost:5175'} style={{ color: 'var(--accent-strong)', fontWeight: 600 }}>
+              Open Dedicated Volunteer App →
             </a>
           </div>
         </div>
