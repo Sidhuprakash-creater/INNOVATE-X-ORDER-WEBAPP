@@ -45,6 +45,28 @@ export default function AdminProducts() {
     refetch(true) // pick up updated_at even if Realtime is down
   }
 
+  /** Permanently delete a product after confirmation. */
+  const remove = async (product) => {
+    if (!window.confirm(`Delete "${product.name}"? It will be removed for all participants immediately.`)) return
+    setBusy(product.id, true)
+    setNotice(null)
+    const snapshot = data
+    setData((list) => (list ? list.filter((item) => item.id !== product.id) : list))
+
+    const { error } = await productService.remove(product.id)
+    setBusy(product.id, false)
+    if (error) {
+      setData(snapshot)
+      const hint =
+        error.code === '23503'
+          ? ' Run supabase/migrations/0003_delete_products.sql in Supabase SQL Editor to allow deleting ordered products.'
+          : ''
+      setNotice(`Could not delete ${product.name}. ${error.message}${hint}`)
+      return
+    }
+    refetch(true)
+  }
+
   const products = data ?? []
 
   return (
@@ -99,8 +121,17 @@ export default function AdminProducts() {
                   {product.available ? 'Available' : 'Out of stock'}
                 </span>
                 <ProductToggle available={product.available} disabled={!canEdit || busyIds.has(product.id)} onChange={() => toggle(product)} />
-                <button type="button" className="btn btn-ghost btn-sm" disabled={!canEdit} onClick={() => setEditing(product)}>
+                <button type="button" className="btn btn-ghost btn-sm" disabled={!canEdit || busyIds.has(product.id)} onClick={() => setEditing(product)}>
                   Edit
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  style={{ color: 'var(--danger)' }}
+                  disabled={!canEdit || busyIds.has(product.id)}
+                  onClick={() => remove(product)}
+                >
+                  Delete
                 </button>
               </div>
             </li>

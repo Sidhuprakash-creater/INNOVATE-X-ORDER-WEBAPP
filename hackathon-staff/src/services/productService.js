@@ -14,6 +14,11 @@ export const productService = {
     return supabase.from('products').update(patch).eq('id', id).select().single()
   },
 
+  /** Permanently delete a product (admin-only via RLS). */
+  remove(id) {
+    return supabase.from('products').delete().eq('id', id)
+  },
+
   /**
    * Upload an image file to the public `product-images` bucket and return its
    * public URL. Bucket + admin-only write policies are created by migration
