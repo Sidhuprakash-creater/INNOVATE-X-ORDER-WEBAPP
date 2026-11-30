@@ -60,15 +60,35 @@ export function VolunteerProvider({ children }) {
     }
   }, [loadProfile])
 
-  const signIn = useCallback(async (email, password) => {
+  const signIn = useCallback(async (nameOrEmail, password) => {
+    const cleaned = nameOrEmail.trim()
+    let email = cleaned
+
+    if (!cleaned.includes('@')) {
+      try {
+        const { data: lookedUp } = await supabase.rpc('lookup_volunteer_email', { p_name: cleaned })
+        if (lookedUp) email = lookedUp
+      } catch {}
+
+      if (!email.includes('@')) {
+        const lower = cleaned.toLowerCase()
+        if (lower === 'alex volunteer' || lower === 'volunteer') {
+          email = 'volunteer@innovate.com'
+        } else {
+          const slug = lower.replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '')
+          email = `${slug}@volunteer.innovate.com`
+        }
+      }
+    }
+
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) {
       const code = error.code
       const message =
         code === 'invalid_credentials'
-          ? 'Incorrect email or password.'
+          ? 'Incorrect volunteer name/email or password.'
           : code === 'email_not_confirmed'
-            ? 'This email has not been confirmed yet. Ask an admin to confirm it in Supabase.'
+            ? 'This account has not been confirmed yet. Ask an admin to confirm it in Supabase.'
             : !code
               ? 'Could not reach the server. Check your connection and try again.'
               : error.message

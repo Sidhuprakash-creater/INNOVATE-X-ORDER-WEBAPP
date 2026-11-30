@@ -5,9 +5,26 @@ import Loading from '../../components/Loading'
 import ErrorMessage from '../../components/ErrorMessage'
 import { useAuth } from '../../lib/auth'
 
-const initialForm = () => ({ name: '', email: '', password: '', role: 'volunteer' })
+const initialForm = () => ({ name: '', email: '', password: '', role: 'volunteer', customEmail: false })
 
-/** Admin-only: create volunteer/admin accounts (ID + password) and manage staff. */
+function nameToEmail(name, role) {
+  const slug = name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '.')
+    .replace(/^\.+|\.+$/g, '')
+  if (!slug) return ''
+  return `${slug}@${role === 'admin' ? 'admin' : 'volunteer'}.innovate.com`
+}
+
+function generatePassword() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
+  let out = ''
+  for (let i = 0; i < 8; i++) out += chars[Math.floor(Math.random() * chars.length)]
+  return out
+}
+
+/** Admin-only: create volunteer/admin accounts (Name + password) and manage staff. */
 export default function AdminStaff() {
   const { profile: myProfile } = useAuth()
   const [staff, setStaff] = useState(null)
@@ -18,6 +35,8 @@ export default function AdminStaff() {
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState(null)
   const [notice, setNotice] = useState(null)
+  const [createdCreds, setCreatedCreds] = useState(null)
+  const [copied, setCopied] = useState(false)
   const [removingId, setRemovingId] = useState(null)
 
   const load = useCallback(async () => {
@@ -37,12 +56,19 @@ export default function AdminStaff() {
 
   const update = (event) => {
     const { name, value } = event.target
-    setForm((prev) => ({ ...prev, [name]: value }))
+    setForm((prev) => {
+      const next = { ...prev, [name]: value }
+      if (name === 'email') next.customEmail = true
+      if ((name === 'name' || name === 'role') && !prev.customEmail) {
+        next.email = nameToEmail(name === 'name' ? value : prev.name, name === 'role' ? value : prev.role)
+      }
+      return next
+    })
     setFieldErrors((prev) => ({ ...prev, [name]: undefined }))
   }
 
   const openForm = () => {
-    setForm(initialForm())
+    setForm({ ...initialForm(), password: generatePassword() })
     setFieldErrors({})
     setFailure(null)
     setShowForm(true)
@@ -50,9 +76,10 @@ export default function AdminStaff() {
 
   const submit = async (event) => {
     event.preventDefault()
+    const resolvedEmail = form.email.trim() || nameToEmail(form.name, form.role)
     const found = {}
     if (!form.name.trim()) found.name = 'Name is required.'
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) found.email = 'Enter a valid email address.'
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(resolvedEmail)) found.email = 'Enter a valid email address.'
     if (form.password.length < 8) found.password = 'Password must be at least 8 characters.'
     setFieldErrors(found)
     if (Object.keys(found).length > 0) return
@@ -60,7 +87,7 @@ export default function AdminStaff() {
     setSaving(true)
     setFailure(null)
     const { error: createError } = await staffService.createStaff(
-      form.email.trim(),
+      resolvedEmail,
       form.password,
       form.name.trim(),
       form.role,
@@ -71,7 +98,9 @@ export default function AdminStaff() {
       return
     }
     setShowForm(false)
-    setNotice(`✓ ${form.role === 'admin' ? 'Admin' : 'Volunteer'} "${form.name.trim()}" created. Share the email and password with them.`)
+    setCreatedCreds({ name: form.name.trim(), email: resolvedEmail, password: form.password, role: form.role })
+    setCopied(false)
+    setNotice(null)
     load()
   }
 
@@ -100,6 +129,41 @@ export default function AdminStaff() {
           + Add staff
         </button>
       </PageHeader>
+
+      {createdCreds && (
+        <div className="notice notice--success" role="status" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <strong>
+              ✓ {createdCreds.role === 'admin' ? 'Admin' : 'Volunteer'} "{createdCreds.name}" created! Share these login details:
+            </strong>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  const text = `Volunteer App Login (http://localhost:5175)\nName: ${createdCreds.name}\nPassword: ${createdCreds.password}`
+                  navigator.clipboard?.writeText(text)
+                  setCopied(true)
+                }}
+              >
+                {copied ? '✓ Copied!' : 'Copy Credentials'}
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setCreatedCreds(null)}>
+                Dismiss
+              </button>
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '14px' }}>
+            <span>
+              Name: <strong>{createdCreds.name}</strong>
+            </span>
+            <span>
+              Password: <code>{createdCreds.password}</code>
+            </span>
+            <span className="muted">Email: {createdCreds.email}</span>
+          </div>
+        </div>
+      )}
 
       {notice && (
         <div className="notice notice--success" role="status">
@@ -189,14 +253,27 @@ export default function AdminStaff() {
             </label>
 
             <label className="field">
-              <span className="field__label">Password (min 8 characters)</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="field__label">Password (min 8 characters)</span>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  style={{ padding: '2px 8px', fontSize: '12px' }}
+                  onClick={() => {
+                    setForm((prev) => ({ ...prev, password: generatePassword() }))
+                    setFieldErrors((prev) => ({ ...prev, password: undefined }))
+                  }}
+                >
+                  🎲 Generate
+                </button>
+              </div>
               <input
                 name="password"
                 type="text"
                 className={`input ${fieldErrors.password ? 'input--error' : ''}`}
                 value={form.password}
                 onChange={update}
-                placeholder="Choose a password to hand over"
+                placeholder="Choose or generate a password"
               />
               {fieldErrors.password && <span className="field__error">{fieldErrors.password}</span>}
             </label>

@@ -52,20 +52,22 @@ begin
   end if;
 
   insert into auth.users (
-    id, aud, role, email, encrypted_password, email_confirmed_at,
+    id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
+    confirmation_token, recovery_token, email_change_token_new, email_change,
     raw_app_meta_data, raw_user_meta_data, created_at, updated_at
   ) values (
-    v_user_id, 'authenticated', 'authenticated', p_email,
+    v_user_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', p_email,
     extensions.crypt(p_password, extensions.gen_salt('bf')), now(),
+    '', '', '', '',
     '{"provider":"email","providers":["email"]}'::jsonb,
     jsonb_build_object('full_name', p_name),
     now(), now()
   );
 
   insert into auth.identities (
-    user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at
+    id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at
   ) values (
-    v_user_id, v_user_id::text, 'email',
+    v_user_id, v_user_id, v_user_id::text, 'email',
     jsonb_build_object('sub', v_user_id::text, 'email', p_email, 'email_verified', true),
     now(), now(), now()
   );
@@ -97,7 +99,7 @@ begin
     raise exception using errcode = 'P0003', message = 'Only admins can list staff accounts.';
   end if;
   return query
-  select sp.user_id, sp.name, sp.role, u.email, sp.created_at
+  select sp.user_id, sp.name, sp.role, u.email::text, sp.created_at
   from public.staff_profiles sp
   join auth.users u on u.id = sp.user_id
   order by sp.created_at asc;
@@ -126,13 +128,31 @@ begin
 end;
 $$;
 
+-- Resolve a staff/volunteer's sign-in email from their display name (for Name + Password login).
+create or replace function public.lookup_volunteer_email(p_name text)
+returns text
+language sql
+security definer
+set search_path = ''
+stable
+as $$
+  select u.email::text
+  from public.staff_profiles sp
+  join auth.users u on u.id = sp.user_id
+  where lower(btrim(sp.name)) = lower(btrim(coalesce(p_name, '')))
+  order by sp.created_at desc
+  limit 1;
+$$;
+
 revoke all on function public.admin_create_staff_user(text, text, text, text) from public, anon;
 revoke all on function public.admin_list_staff() from public, anon;
 revoke all on function public.admin_remove_staff(uuid) from public, anon;
+revoke all on function public.lookup_volunteer_email(text) from public;
 
 grant execute on function public.admin_create_staff_user(text, text, text, text) to authenticated;
 grant execute on function public.admin_list_staff() to authenticated;
 grant execute on function public.admin_remove_staff(uuid) to authenticated;
+grant execute on function public.lookup_volunteer_email(text) to anon, authenticated;
 
 
 -- ---------------------------------------------------------------------------

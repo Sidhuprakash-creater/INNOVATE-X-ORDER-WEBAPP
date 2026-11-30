@@ -6,9 +6,11 @@ export const staffService = {
     return supabase.from('staff_profiles').select('*').eq('user_id', userId).maybeSingle()
   },
 
-  /** All staff members (admin RPC; includes sign-in emails). */
-  listStaff() {
-    return supabase.rpc('admin_list_staff')
+  /** All staff members (admin RPC; falls back to staff_profiles if RPC isn't updated yet). */
+  async listStaff() {
+    const rpcRes = await supabase.rpc('admin_list_staff')
+    if (!rpcRes.error) return rpcRes
+    return supabase.from('staff_profiles').select('*').order('created_at', { ascending: true })
   },
 
   /** Create a staff auth user (email + password) with a role — admin-only RPC. */
