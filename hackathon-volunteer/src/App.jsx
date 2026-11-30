@@ -35,8 +35,10 @@ function VolunteerShell() {
 }
 
 export default function App() {
+  const basename = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/'
+
   return (
-    <BrowserRouter basename={import.meta.env.BASE_URL}>
+    <BrowserRouter basename={basename}>
       <VolunteerProvider>
         <VolunteerShell />
       </VolunteerProvider>
