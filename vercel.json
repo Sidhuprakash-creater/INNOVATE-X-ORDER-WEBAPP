@@ -1,0 +1,24 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "hackathon-participant": {
+      "root": "hackathon-participant",
+      "framework": "vite"
+    },
+    "hackathon-staff": {
+      "root": "hackathon-staff",
+      "framework": "vite"
+    },
+    "hackathon-volunteer": {
+      "root": "hackathon-volunteer",
+      "framework": "vite"
+    }
+  },
+  "rewrites": [
+    { "source": "/staff", "destination": { "service": "hackathon-staff" } },
+    { "source": "/staff/(.*)", "destination": { "service": "hackathon-staff" } },
+    { "source": "/volunteer", "destination": { "service": "hackathon-volunteer" } },
+    { "source": "/volunteer/(.*)", "destination": { "service": "hackathon-volunteer" } },
+    { "source": "/(.*)", "destination": { "service": "hackathon-participant" } }
+  ]
+}
