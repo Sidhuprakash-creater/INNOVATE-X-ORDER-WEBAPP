@@ -2,7 +2,11 @@ import { Link, NavLink } from 'react-router-dom'
 import { useVolunteer } from '../lib/volunteerSession'
 
 export default function Header({ live = true }) {
-  const { volunteerName, setShowPrompt } = useVolunteer()
+  const { profile, signOut } = useVolunteer()
+
+  const leave = async () => {
+    await signOut()
+  }
 
   return (
     <header className="topbar">
@@ -27,15 +31,12 @@ export default function Header({ live = true }) {
       </nav>
 
       <div className="topbar__user">
-        <button
-          type="button"
-          className="volunteer-badge"
-          onClick={() => setShowPrompt(true)}
-          title="Click to change your volunteer name"
-        >
+        <button type="button" className="volunteer-badge" title="Signed in volunteer">
           <span className="volunteer-badge__icon">🏃</span>
-          <span className="volunteer-badge__name">{volunteerName || 'Set Name'}</span>
-          <span className="volunteer-badge__edit">✏️</span>
+          <span className="volunteer-badge__name">{profile?.name || 'Volunteer'}</span>
+        </button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={leave}>
+          Sign out
         </button>
       </div>
     </header>

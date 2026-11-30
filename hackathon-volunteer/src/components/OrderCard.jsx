@@ -2,7 +2,7 @@ import { useState } from 'react'
 import DeliverySlider from './DeliverySlider'
 import { formatMoney, formatPhone, formatTime, PAYMENT_LABELS } from '../lib/format'
 
-export default function OrderCard({ order, delivered = false, busy = false, onDeliver, volunteerName = '' }) {
+export default function OrderCard({ order, delivered = false, busy = false, onDeliver }) {
   const [enteredTeamId, setEnteredTeamId] = useState('')
   const items = order.items ?? []
 
@@ -93,7 +93,7 @@ export default function OrderCard({ order, delivered = false, busy = false, onDe
               busy={busy}
               disabled={!isVerified}
               disabledMessage="Verify Team ID above to unlock"
-              onConfirm={() => onDeliver(order, volunteerName)}
+              onConfirm={() => onDeliver(order, cleanedInput)}
             />
           </div>
         </div>

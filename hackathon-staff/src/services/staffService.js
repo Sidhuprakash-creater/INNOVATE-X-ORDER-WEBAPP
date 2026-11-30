@@ -5,6 +5,26 @@ export const staffService = {
   getMyProfile(userId) {
     return supabase.from('staff_profiles').select('*').eq('user_id', userId).maybeSingle()
   },
+
+  /** All staff members (admin RPC; includes sign-in emails). */
+  listStaff() {
+    return supabase.rpc('admin_list_staff')
+  },
+
+  /** Create a staff auth user (email + password) with a role — admin-only RPC. */
+  createStaff(email, password, name, role) {
+    return supabase.rpc('admin_create_staff_user', {
+      p_email: email,
+      p_password: password,
+      p_name: name,
+      p_role: role,
+    })
+  },
+
+  /** Remove a staff member's account (auth user + profile) — admin-only RPC. */
+  removeStaff(userId) {
+    return supabase.rpc('admin_remove_staff', { p_user_id: userId })
+  },
 }
 
 /** Maps a sign-in failure to a message staff can act on. */

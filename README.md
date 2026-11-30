@@ -3,8 +3,8 @@
 A production-ready, minimal, fast, and real-time snack delivery system built for college hackathons.
 
 - **Participant App** (`hackathon-participant` - Port `5173`): Mobile-first, team ID persistence, live stock browsing, cart, checkout with cash/UPI, live order tracking, and order history linked to Team ID.
-- **Staff App** (`hackathon-staff` - Port `5174`): Role-based access (Admin & Volunteer). Live dashboard, stock toggling, order analytics, audit log, and instant cross-tab role synchronization.
-- **Dedicated Volunteer App** (`hackathon-volunteer` - Port `5175`): Delivery runner app with volunteer name identification and table **Team ID Handover Verification** to confirm the order before unlocking the "Swipe to Deliver" slider.
+- **Staff Admin App** (`hackathon-staff` - Port `5174`): Dedicated Admin management portal for organizers. Live analytics, 1-click stock toggling, order oversight, audit history, and staff account management.
+- **Dedicated Volunteer App** (`hackathon-volunteer` - Port `5175`): Standalone delivery runner app with volunteer sign-in and physical table **Team ID Handover Verification** before unlocking the "Swipe to Deliver" slider.
 - **Supabase Backend**: Single source of truth. PostgreSQL schema, Row Level Security (RLS), atomic RPC order placement with database-level concurrency locks, and Realtime publications.
 
 ---
@@ -26,15 +26,14 @@ INNOVATE 6.0 order webapp/
 │   ├── package.json
 │   └── vite.config.js
 │
-├── hackathon-staff/                  # APP 2: Staff Portal (http://localhost:5174)
+├── hackathon-staff/                  # APP 2: Staff Admin Portal (http://localhost:5174)
 │   ├── src/
-│   │   ├── components/               # DeliverySlider, OrderCard (Team ID verify), OrdersTable, ProductForm, ErrorBoundary
+│   │   ├── components/               # OrdersTable, ProductForm, ProductToggle, StatsCard, StatusBadge, ErrorBoundary
 │   │   ├── hooks/                    # useRealtimeOrders, useRealtimeProducts, useRealtimeQuery
-│   │   ├── lib/                      # Supabase client, Auth state, role sync across tabs
+│   │   ├── lib/                      # Supabase client, Auth state
 │   │   ├── pages/
-│   │   │   ├── admin/                # Dashboard, Orders, Products, History
-│   │   │   ├── volunteer/            # Deliveries queue with verification slider, Delivered history
-│   │   │   └── Login.jsx             # Role-based login (Admin/Volunteer)
+│   │   │   ├── admin/                # Dashboard, Orders, Products, History, Staff
+│   │   │   └── Login.jsx             # Admin authentication (admin@innovate.com)
 │   │   ├── services/                 # orderService, productService, staffService
 │   │   ├── App.jsx & main.jsx
 │   │   └── styles.css
@@ -43,9 +42,9 @@ INNOVATE 6.0 order webapp/
 │
 ├── hackathon-volunteer/              # APP 3: Dedicated Volunteer Runner App (http://localhost:5175)
 │   ├── src/
-│   │   ├── components/               # DeliverySlider, OrderCard with Team ID check, VolunteerNameModal
+│   │   ├── components/               # DeliverySlider, OrderCard with Team ID check, VolunteerLogin
 │   │   ├── hooks/                    # useRealtimeOrders
-│   │   ├── lib/                      # Supabase client, volunteer session & name persistence
+│   │   ├── lib/                      # Supabase client, volunteer session & auth
 │   │   ├── pages/                    # PendingOrders (table cards & verification), DeliveredOrders
 │   │   ├── services/                 # orderService
 │   │   ├── App.jsx & main.jsx
@@ -55,7 +54,8 @@ INNOVATE 6.0 order webapp/
 │
 ├── supabase/
 │   ├── migrations/
-│   │   └── 0001_init.sql             # Complete PostgreSQL schema, constraints, RLS, RPC & Realtime
+│   │   ├── 0001_init.sql             # Complete PostgreSQL schema, constraints, RLS, RPC & Realtime
+│   │   └── 0002_admin_tools.sql      # Admin staff management, server-side team-ID check, image storage bucket
 │   └── seed_products.sql             # Initial snack menu setup (optional)
 │
 └── tools/
@@ -70,6 +70,7 @@ INNOVATE 6.0 order webapp/
 1. Go to your [Supabase Dashboard](https://supabase.com/dashboard) -> Select your project -> **SQL Editor**.
 2. Open `supabase/migrations/0001_init.sql`.
 3. Paste the entire content into the SQL Editor and click **Run**.
+4. Repeat with `supabase/migrations/0002_admin_tools.sql` (admin staff management, server-side team-ID verification on delivery, and the `product-images` storage bucket).
 
 This sets up:
 - `products`: Product catalog with `available` flag and constraints.
@@ -89,9 +90,10 @@ To populate standard hackathon snacks, run `supabase/seed_products.sql` in the S
 
 ## 3. How to Create Admin and Volunteer Accounts
 
-You can create staff accounts directly in the Supabase SQL Editor using the helper functions included in `0001_init.sql`:
+### From the admin webapp (recommended)
+Sign in as an admin, open the **Staff** page (`/admin/staff`), and use **+ Add staff** to create a volunteer or admin account with an email (their login ID) and a password. You can also remove accounts there. This calls the `admin_create_staff_user` RPC from `0002_admin_tools.sql`, which is guarded so only admins can use it.
 
-### Creating the First Admin
+### Creating the First Admin (SQL Editor)
 ```sql
 select public.create_staff_user(
   'admin@hackathon.com',

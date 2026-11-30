@@ -1,53 +1,99 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { supabase } from './supabase'
 
-const VolunteerContext = createContext(null)
-const VOLUNTEER_NAME_KEY = 'hackathon_active_volunteer_name'
+const AuthContext = createContext(null)
 
+/**
+ * Supabase session + staff profile for the volunteer app.
+ * Volunteers sign in with the email/password an admin creates for them
+ * (Staff page in the admin webapp). Delivery rights are enforced by the
+ * database via current_staff_role().
+ */
 export function VolunteerProvider({ children }) {
-  const [name, setNameState] = useState(() => {
-    try {
-      return localStorage.getItem(VOLUNTEER_NAME_KEY) || ''
-    } catch {
-      return ''
+  const [state, setState] = useState({ status: 'loading', user: null, profile: null, error: null })
+  const requestId = useRef(0)
+
+  const loadProfile = useCallback(async (user) => {
+    const id = ++requestId.current
+    if (!user) {
+      setState({ status: 'ready', user: null, profile: null, error: null })
+      return
     }
-  })
-  const [showPrompt, setShowPrompt] = useState(false)
+    try {
+      const { data, error } = await supabase.from('staff_profiles').select('*').eq('user_id', user.id).maybeSingle()
+      if (id !== requestId.current) return
+      if (error) {
+        setState({ status: 'error', user, profile: null, error })
+        return
+      }
+      setState({ status: 'ready', user, profile: data ?? null, error: null })
+    } catch (err) {
+      if (id !== requestId.current) return
+      setState({ status: 'error', user, profile: null, error: err })
+    }
+  }, [])
 
   useEffect(() => {
-    if (!name) {
-      setShowPrompt(true)
+    let unmounted = false
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!unmounted) loadProfile(data?.session?.user ?? null)
+      })
+      .catch(() => {
+        if (!unmounted) setState({ status: 'ready', user: null, profile: null, error: null })
+      })
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setTimeout(() => {
+        if (!unmounted) loadProfile(session?.user ?? null)
+      }, 0)
+    })
+
+    return () => {
+      unmounted = true
+      requestId.current++
+      subscription?.unsubscribe()
     }
-  }, [name])
+  }, [loadProfile])
 
-  const setVolunteerName = (newName) => {
-    const trimmed = (newName || '').trim()
-    setNameState(trimmed)
-    try {
-      if (trimmed) {
-        localStorage.setItem(VOLUNTEER_NAME_KEY, trimmed)
-      } else {
-        localStorage.removeItem(VOLUNTEER_NAME_KEY)
-      }
-    } catch {}
-    if (trimmed) setShowPrompt(false)
-  }
+  const signIn = useCallback(async (email, password) => {
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error) {
+      const code = error.code
+      const message =
+        code === 'invalid_credentials'
+          ? 'Incorrect email or password.'
+          : code === 'email_not_confirmed'
+            ? 'This email has not been confirmed yet. Ask an admin to confirm it in Supabase.'
+            : !code
+              ? 'Could not reach the server. Check your connection and try again.'
+              : error.message
+      return { error: message }
+    }
+    return { error: null }
+  }, [])
 
-  return (
-    <VolunteerContext.Provider
-      value={{
-        volunteerName: name,
-        setVolunteerName,
-        showPrompt,
-        setShowPrompt,
-      }}
-    >
-      {children}
-    </VolunteerContext.Provider>
-  )
+  const signOut = useCallback(async () => {
+    await supabase.auth.signOut()
+    setState({ status: 'ready', user: null, profile: null, error: null })
+  }, [])
+
+  const retry = useCallback(() => {
+    const user = state.user
+    requestId.current++
+    setState((prev) => ({ ...prev, status: 'loading' }))
+    loadProfile(user)
+  }, [loadProfile, state.user])
+
+  return <AuthContext.Provider value={{ ...state, signIn, signOut, retry }}>{children}</AuthContext.Provider>
 }
 
 export function useVolunteer() {
-  const context = useContext(VolunteerContext)
+  const context = useContext(AuthContext)
   if (!context) throw new Error('useVolunteer must be used inside VolunteerProvider')
   return context
 }

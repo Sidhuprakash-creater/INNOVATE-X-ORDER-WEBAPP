@@ -8,7 +8,6 @@ import ErrorMessage from '../components/ErrorMessage'
 
 export default function PendingOrders() {
   const { data, loading, error, live, refetch, setData } = useRealtimeOrders('pending', orderService.listPending)
-  const { volunteerName, setShowPrompt } = useVolunteer()
   const [busyIds, setBusyIds] = useState(() => new Set())
   const [notice, setNotice] = useState(null)
   const [failure, setFailure] = useState(null)
@@ -21,18 +20,14 @@ export default function PendingOrders() {
       return next
     })
 
-  const deliver = async (order) => {
+  const deliver = async (order, teamId) => {
     if (busyIds.has(order.id)) return
-    if (!volunteerName) {
-      setShowPrompt(true)
-      return
-    }
 
     setBusy(order.id, true)
     setFailure(null)
     setNotice(null)
 
-    const { error } = await orderService.markDelivered(order.id)
+    const { error } = await orderService.markDelivered(order.id, teamId)
     setBusy(order.id, false)
 
     if (error) {
@@ -89,7 +84,6 @@ export default function PendingOrders() {
               order={order}
               busy={busyIds.has(order.id)}
               onDeliver={deliver}
-              volunteerName={volunteerName}
             />
           ))}
         </div>

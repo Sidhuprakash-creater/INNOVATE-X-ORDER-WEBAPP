@@ -33,11 +33,22 @@ export function RequireStaff() {
   return <Outlet />
 }
 
-/** Route guard on top of RLS. Volunteers are redirected away from admin routes. */
+/** Route guard on top of RLS. This portal is admin-only; volunteers use the standalone volunteer app. */
 export function RequireRole({ roles }) {
-  const { profile } = useAuth()
+  const { profile, signOut } = useAuth()
   if (!roles.includes(profile?.role)) {
-    return <Navigate to={profile?.role === 'admin' ? '/admin' : '/volunteer'} replace />
+    return (
+      <div className="page page--narrow">
+        <ErrorMessage
+          title="Admin access required"
+          message="This account does not have admin access. Volunteers deliver orders from the volunteer app instead."
+        >
+          <button type="button" className="btn btn-primary" onClick={signOut}>
+            Sign out
+          </button>
+        </ErrorMessage>
+      </div>
+    )
   }
   return <Outlet />
 }

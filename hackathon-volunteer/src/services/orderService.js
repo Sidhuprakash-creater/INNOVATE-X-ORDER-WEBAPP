@@ -21,21 +21,8 @@ export const orderService = {
       .limit(30)
   },
 
-  async markDelivered(orderId) {
-    // 1. Try atomic database RPC
-    const rpcRes = await supabase.rpc('mark_order_delivered', { p_order_id: orderId })
-    if (!rpcRes.error) return rpcRes
-
-    // 2. Fallback direct update for standalone client
-    return supabase
-      .from('orders')
-      .update({
-        order_status: 'delivered',
-        delivered_at: new Date().toISOString(),
-      })
-      .eq('id', orderId)
-      .eq('order_status', 'pending')
-      .select()
-      .maybeSingle()
+  /** Team ID is verified server-side by mark_order_delivered (migration 0002). */
+  async markDelivered(orderId, teamId) {
+    return supabase.rpc('mark_order_delivered', { p_order_id: orderId, p_team_id: teamId })
   },
 }

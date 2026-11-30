@@ -3,46 +3,21 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import Loading from '../components/Loading'
 
-const ROLE_PRESETS = {
-  admin: {
-    label: 'Admin',
-    icon: '🧑‍💼',
-    defaultEmail: 'admin@innovate.com',
-    subtitle: 'Dashboard, products, stock control & order analytics',
-  },
-  volunteer: {
-    label: 'Volunteer',
-    icon: '🏃',
-    defaultEmail: 'volunteer@innovate.com',
-    subtitle: 'Delivery queue & swipe-to-deliver for tables',
-  },
-}
-
 export default function Login() {
   const { status, user, profile, error, retry, signIn, signOut } = useAuth()
-  const [role, setRole] = useState('admin')
   const [email, setEmail] = useState('admin@innovate.com')
   const [password, setPassword] = useState('')
-  const [customEmail, setCustomEmail] = useState(false)
   const [failure, setFailure] = useState(null)
   const [busy, setBusy] = useState(false)
 
   if (status === 'loading' && user) return <Loading full label="Loading staff profile…" />
-  if (user && profile) return <Navigate to={profile.role === 'admin' ? '/admin' : '/volunteer'} replace />
-
-  const selectRole = (newRole) => {
-    setRole(newRole)
-    setFailure(null)
-    if (!customEmail) {
-      setEmail(ROLE_PRESETS[newRole].defaultEmail)
-    }
-  }
+  if (user && profile && profile.role === 'admin') return <Navigate to="/admin" replace />
 
   const submit = async (event) => {
     event.preventDefault()
     if (busy) return
     if (!email.trim() || !password) {
-      setFailure('Please enter the password for this role.')
+      setFailure('Please enter your email and password.')
       return
     }
     setBusy(true)
@@ -54,13 +29,25 @@ export default function Login() {
 
   // Signed in but something is wrong with the staff profile.
   const signedInProblem = user && (status === 'error' || !profile)
+  const notAdmin = user && profile && profile.role !== 'admin'
 
   return (
     <main className="login">
       <form className="login__card" onSubmit={submit} noValidate>
-        <span className="eyebrow">Staff Portal</span>
-        <h1>Sign In by Role</h1>
-        <p className="muted">Select your staff role, enter password, and sign in.</p>
+        <span className="eyebrow">Admin Portal</span>
+        <h1>Sign In</h1>
+        <p className="muted">Sign in with your admin account to manage products, orders and history.</p>
+
+        {notAdmin && (
+          <div className="notice notice--danger" role="alert">
+            This account does not have admin access. Volunteers deliver orders from the volunteer app instead.
+            <div className="notice__actions">
+              <button type="button" className="btn btn-ghost btn-sm" onClick={signOut}>
+                Sign out
+              </button>
+            </div>
+          </div>
+        )}
 
         {signedInProblem && (
           <div className="notice notice--danger" role="alert">
@@ -80,65 +67,21 @@ export default function Login() {
           </div>
         )}
 
-        {/* Role Selector */}
-        <div className="role-select-group">
-          <span className="field__label">Select Your Role</span>
-          <div className="role-cards" role="radiogroup" aria-label="Staff role">
-            {Object.entries(ROLE_PRESETS).map(([key, config]) => {
-              const active = role === key
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  className={`role-card ${active ? 'role-card--active' : ''}`}
-                  onClick={() => selectRole(key)}
-                  aria-checked={active}
-                  role="radio"
-                >
-                  <span className="role-card__icon">{config.icon}</span>
-                  <div className="role-card__info">
-                    <span className="role-card__title">{config.label}</span>
-                    <span className="role-card__sub">{config.subtitle}</span>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Email with toggle for custom */}
         <label className="field">
-          <div className="field__label-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span className="field__label">Staff Email / Account</span>
-            <button
-              type="button"
-              className="link-btn"
-              style={{ background: 'none', border: 'none', color: 'var(--accent)', fontSize: '11px', cursor: 'pointer', padding: 0 }}
-              onClick={() => {
-                setCustomEmail(!customEmail)
-                if (customEmail) setEmail(ROLE_PRESETS[role].defaultEmail)
-              }}
-            >
-              {customEmail ? 'Use default email' : 'Custom email?'}
-            </button>
-          </div>
+          <span className="field__label">Admin Email / Account</span>
           <input
             type="email"
             className="input"
             value={email}
-            onChange={(event) => {
-              setEmail(event.target.value)
-              setCustomEmail(true)
-            }}
+            onChange={(event) => setEmail(event.target.value)}
             autoComplete="username"
             autoCapitalize="none"
-            placeholder={ROLE_PRESETS[role].defaultEmail}
+            placeholder="admin@innovate.com"
           />
         </label>
 
-        {/* Password input */}
         <label className="field">
-          <span className="field__label">{ROLE_PRESETS[role].label} Password</span>
+          <span className="field__label">Password</span>
           <input
             type="password"
             className="input"
@@ -157,8 +100,17 @@ export default function Login() {
         )}
 
         <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={busy}>
-          {busy ? 'Signing in…' : `Sign in as ${ROLE_PRESETS[role].label}`}
+          {busy ? 'Signing in…' : 'Sign in as Admin'}
         </button>
+
+        <div style={{ marginTop: '16px', textAlign: 'center', fontSize: '13px', color: 'var(--muted)', borderTop: '1px solid var(--border)', paddingTop: '16px' }}>
+          <span>Looking for the Volunteer Portal?</span>
+          <div style={{ marginTop: '4px' }}>
+            <a href="http://localhost:5175" style={{ color: 'var(--accent-strong)', fontWeight: 600 }}>
+              Open Dedicated Volunteer App (Port 5175) →
+            </a>
+          </div>
+        </div>
       </form>
     </main>
   )

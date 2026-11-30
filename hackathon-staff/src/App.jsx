@@ -9,8 +9,7 @@ import AdminDashboard from './pages/admin/Dashboard'
 import AdminOrders from './pages/admin/Orders'
 import AdminProducts from './pages/admin/Products'
 import AdminHistory from './pages/admin/History'
-import VolunteerDashboard from './pages/volunteer/Dashboard'
-import VolunteerOrders from './pages/volunteer/Orders'
+import AdminStaff from './pages/admin/Staff'
 
 export default function App() {
   if (configError) {
@@ -29,17 +28,12 @@ export default function App() {
 
           <Route element={<RequireStaff />}>
             <Route element={<Layout />}>
-              {/* Admins may also run deliveries; volunteers only see this group. */}
-              <Route element={<RequireRole roles={['admin', 'volunteer']} />}>
-                <Route path="/volunteer" element={<VolunteerDashboard />} />
-                <Route path="/volunteer/orders" element={<VolunteerOrders />} />
-              </Route>
-
               <Route element={<RequireRole roles={['admin']} />}>
                 <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="/admin/orders" element={<AdminOrders />} />
                 <Route path="/admin/products" element={<AdminProducts />} />
                 <Route path="/admin/history" element={<AdminHistory />} />
+                <Route path="/admin/staff" element={<AdminStaff />} />
               </Route>
             </Route>
           </Route>
