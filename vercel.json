@@ -15,10 +15,13 @@
     }
   },
   "rewrites": [
+    { "source": "/staff/((?!assets/).*)", "destination": "/staff/index.html" },
     { "source": "/staff", "destination": { "service": "hackathon-staff" } },
     { "source": "/staff/(.*)", "destination": { "service": "hackathon-staff" } },
+    { "source": "/volunteer/((?!assets/).*)", "destination": "/volunteer/index.html" },
     { "source": "/volunteer", "destination": { "service": "hackathon-volunteer" } },
     { "source": "/volunteer/(.*)", "destination": { "service": "hackathon-volunteer" } },
+    { "source": "/((?!assets/).*)", "destination": "/index.html" },
     { "source": "/(.*)", "destination": { "service": "hackathon-participant" } }
   ]
 }
