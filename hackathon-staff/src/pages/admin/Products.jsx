@@ -53,15 +53,15 @@ export default function AdminProducts() {
     const snapshot = data
     setData((list) => (list ? list.filter((item) => item.id !== product.id) : list))
 
-    const { error } = await productService.remove(product.id)
+    const { data: deleted, error } = await productService.remove(product.id)
     setBusy(product.id, false)
-    if (error) {
+    if (error || !deleted || deleted.length === 0) {
       setData(snapshot)
       const hint =
-        error.code === '23503'
-          ? ' Run supabase/migrations/0003_delete_products.sql in Supabase SQL Editor to allow deleting ordered products.'
+        !error || error.code === '23503'
+          ? ' Run supabase/migrations/0004_volunteer_assignment.sql in Supabase SQL Editor to enable product deletion.'
           : ''
-      setNotice(`Could not delete ${product.name}. ${error.message}${hint}`)
+      setNotice(`Could not delete ${product.name}. ${error?.message || 'Blocked by database permissions.'}${hint}`)
       return
     }
     refetch(true)

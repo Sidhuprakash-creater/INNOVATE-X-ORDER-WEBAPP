@@ -827,6 +827,26 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
+-- 10b. Allow admins to delete products anytime (preserving order_items snapshots)
+-- ---------------------------------------------------------------------------
+
+alter table public.order_items
+  alter column product_id drop not null;
+
+alter table public.order_items
+  drop constraint if exists order_items_product_id_fkey;
+
+alter table public.order_items
+  add constraint order_items_product_id_fkey
+  foreign key (product_id) references public.products (id) on delete set null;
+
+drop policy if exists "products: only admin can delete" on public.products;
+create policy "products: only admin can delete"
+  on public.products for delete
+  to authenticated
+  using (public.is_admin());
+
+-- ---------------------------------------------------------------------------
 -- 11. Realtime Publication
 -- ---------------------------------------------------------------------------
 

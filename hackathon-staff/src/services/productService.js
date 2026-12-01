@@ -14,9 +14,9 @@ export const productService = {
     return supabase.from('products').update(patch).eq('id', id).select().single()
   },
 
-  /** Permanently delete a product (admin-only via RLS). */
+  /** Permanently delete a product (admin-only via RLS). Returns deleted row(s). */
   remove(id) {
-    return supabase.from('products').delete().eq('id', id)
+    return supabase.from('products').delete().eq('id', id).select()
   },
 
   /**
