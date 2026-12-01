@@ -102,18 +102,6 @@ export default function Login() {
         <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in as Admin'}
         </button>
-
-        <div style={{ marginTop: '16px', textAlign: 'center', fontSize: '13px', color: 'var(--muted)', borderTop: '1px solid var(--border)', paddingTop: '16px' }}>
-          <span>Looking for the Volunteer Portal?</span>
-          <div style={{ marginTop: '4px' }}>
-            <a
-              href={import.meta.env.VITE_VOLUNTEER_URL || (import.meta.env.PROD ? '/volunteer' : 'http://localhost:5175')}
-              style={{ color: 'var(--accent-strong)', fontWeight: 600 }}
-            >
-              Open Dedicated Volunteer App →
-            </a>
-          </div>
-        </div>
       </form>
     </main>
   )
