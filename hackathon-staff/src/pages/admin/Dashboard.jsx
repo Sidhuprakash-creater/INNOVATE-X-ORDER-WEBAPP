@@ -22,6 +22,7 @@ export default function AdminDashboard() {
   const stats = useDashboardStats()
   const recent = useRealtimeOrders('recent', () => orderService.listRecent(8))
   const [volunteers, setVolunteers] = useState(null)
+  const [migrationPending, setMigrationPending] = useState(false)
   const [timeoutSec, setTimeoutSec] = useState(20)
   const [savingTimeout, setSavingTimeout] = useState(false)
 
@@ -30,7 +31,8 @@ export default function AdminDashboard() {
       orderService.listVolunteerMonitor(),
       orderService.getAssignmentConfig(),
     ])
-    if (!monRes.error) setVolunteers(monRes.data ?? [])
+    setVolunteers(monRes.data ?? [])
+    setMigrationPending(Boolean(monRes.migrationPending))
     if (!cfgRes.error && cfgRes.data?.accept_timeout_seconds) {
       setTimeoutSec(cfgRes.data.accept_timeout_seconds)
     }
@@ -131,6 +133,12 @@ export default function AdminDashboard() {
           {savingTimeout && <span>Saving…</span>}
         </label>
       </div>
+
+      {migrationPending && (
+        <div className="notice notice--danger" role="status">
+          Volunteer assignment database migration (<code>supabase/migrations/0004_volunteer_assignment.sql</code>) has not been run in Supabase SQL Editor yet. Run it to enable live availability, LIFO queue &amp; auto-assignment.
+        </div>
+      )}
 
       {volunteers === null ? (
         <Loading />

@@ -791,3 +791,6 @@ begin
   end if;
 end;
 $$;
+
+-- Reload PostgREST schema cache so new foreign keys & tables are immediately visible
+notify pgrst, 'reload schema';
