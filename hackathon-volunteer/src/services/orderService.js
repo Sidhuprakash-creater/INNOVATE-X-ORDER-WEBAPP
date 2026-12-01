@@ -3,7 +3,6 @@ import { supabase } from '../lib/supabase'
 const ORDER_SELECT = [
   'id',
   'order_number',
-  'team_id',
   'leader_name',
   'table_number',
   'phone',

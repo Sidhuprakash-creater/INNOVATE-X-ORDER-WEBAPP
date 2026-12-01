@@ -41,11 +41,8 @@ export default function OrderCard({
     return () => clearInterval(id)
   }, [isAssignedOnly, order.id, order.assignment_expires_at, onExpire])
 
-  const targetTeamId = (order.team_id || '').trim().toUpperCase()
   const cleanedInput = enteredTeamId.trim().toUpperCase()
-
-  const isVerified = delivered || (cleanedInput.length > 0 && cleanedInput === targetTeamId)
-  const isWrong = !delivered && cleanedInput.length > 0 && cleanedInput !== targetTeamId
+  const hasTeamId = delivered || cleanedInput.length > 0
 
   return (
     <article
@@ -83,7 +80,7 @@ export default function OrderCard({
 
       <div className="order-card__recipient">
         <p>
-          Team: <strong>{order.team_id}</strong> · {order.leader_name}
+          Leader: <strong>{order.leader_name}</strong>
         </p>
         <p>
           Phone: <a href={`tel:${order.phone}`}>{formatPhone(order.phone)}</a>
@@ -140,34 +137,28 @@ export default function OrderCard({
         </div>
       )}
 
-      {/* Step 2: Accepted -> Verify Team ID at Table -> Swipe to Mark Delivered */}
+      {/* Step 2: Accepted -> Ask Table for Team ID -> Swipe to Mark Delivered */}
       {isAccepted && (
         <div className="order-card__verify">
           <label className="order-card__verify-label">
-            <span>Verify Team ID at Table:</span>
+            <span>Enter Team ID from Table {order.table_number}:</span>
             <input
               type="text"
-              className={`input order-card__verify-input ${
-                isVerified ? 'input--success' : isWrong ? 'input--error' : ''
-              }`}
+              className="input order-card__verify-input"
               value={enteredTeamId}
               onChange={(e) => setEnteredTeamId(e.target.value)}
-              placeholder={`Ask team for their ID (e.g. ${targetTeamId.slice(0, 4)}...)`}
+              placeholder={`Ask team at Table ${order.table_number} for their Team ID`}
               autoCapitalize="characters"
             />
           </label>
 
-          {isVerified ? (
-            <p className="order-card__verify-msg order-card__verify-msg--success">
-              ✓ Verified: Team <strong>{targetTeamId}</strong> confirmed at Table {order.table_number}!
-            </p>
-          ) : isWrong ? (
-            <p className="order-card__verify-msg order-card__verify-msg--error">
-              ✕ Team ID does not match! Verify table or ask team again.
+          {hasTeamId ? (
+            <p className="order-card__verify-msg order-card__verify-msg--muted">
+              Swipe below to confirm Team ID &amp; complete delivery.
             </p>
           ) : (
             <p className="order-card__verify-msg order-card__verify-msg--muted">
-              🔒 Enter the table&apos;s Team ID to unlock delivery slider.
+              🔒 Ask the team at Table {order.table_number} for their Team ID to unlock.
             </p>
           )}
 
@@ -175,8 +166,8 @@ export default function OrderCard({
             <DeliverySlider
               delivered={delivered}
               busy={busy}
-              disabled={!isVerified}
-              disabledMessage="Verify Team ID above to unlock"
+              disabled={!hasTeamId}
+              disabledMessage="Enter Team ID from table to unlock"
               onConfirm={() => onDeliver?.(order, cleanedInput)}
             />
           </div>
