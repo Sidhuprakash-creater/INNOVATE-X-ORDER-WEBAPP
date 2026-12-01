@@ -5,9 +5,8 @@ const AuthContext = createContext(null)
 
 /**
  * Supabase session + staff profile for the volunteer app.
- * Volunteers sign in with the email/password an admin creates for them
- * (Staff page in the admin webapp). Delivery rights are enforced by the
- * database via current_staff_role().
+ * Volunteers sign in with the name/email + password created by an admin.
+ * Manages live availability_status (AVAILABLE / BUSY / OFFLINE) via RPC + Realtime.
  */
 export function VolunteerProvider({ children }) {
   const [state, setState] = useState({ status: 'loading', user: null, profile: null, error: null })
@@ -26,7 +25,16 @@ export function VolunteerProvider({ children }) {
         setState({ status: 'error', user, profile: null, error })
         return
       }
-      setState({ status: 'ready', user, profile: data ?? null, error: null })
+
+      let profile = data ?? null
+      // Automatically mark volunteer AVAILABLE upon entering the app if currently OFFLINE
+      if (profile && profile.availability_status === 'OFFLINE') {
+        const { data: updated } = await supabase.rpc('set_volunteer_availability', { p_status: 'AVAILABLE' })
+        if (updated) profile = updated
+      }
+
+      if (id !== requestId.current) return
+      setState({ status: 'ready', user, profile, error: null })
     } catch (err) {
       if (id !== requestId.current) return
       setState({ status: 'error', user, profile: null, error: err })
@@ -59,6 +67,35 @@ export function VolunteerProvider({ children }) {
       subscription?.unsubscribe()
     }
   }, [loadProfile])
+
+  // Subscribe to live availability updates on this volunteer's staff_profile
+  useEffect(() => {
+    if (!state.user?.id) return
+    const channel = supabase
+      ?.channel(`volunteer-profile-${state.user.id}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'staff_profiles', filter: `user_id=eq.${state.user.id}` },
+        (payload) => {
+          if (payload.new) {
+            setState((prev) => ({ ...prev, profile: payload.new }))
+          }
+        },
+      )
+      .subscribe()
+
+    return () => {
+      channel?.unsubscribe()
+    }
+  }, [state.user?.id])
+
+  const setAvailability = useCallback(async (nextStatus) => {
+    const { data, error } = await supabase.rpc('set_volunteer_availability', { p_status: nextStatus })
+    if (!error && data) {
+      setState((prev) => ({ ...prev, profile: data }))
+    }
+    return { data, error }
+  }, [])
 
   const signIn = useCallback(async (nameOrEmail, password) => {
     const cleaned = nameOrEmail.trim()
@@ -98,6 +135,9 @@ export function VolunteerProvider({ children }) {
   }, [])
 
   const signOut = useCallback(async () => {
+    try {
+      await supabase.rpc('set_volunteer_availability', { p_status: 'OFFLINE' })
+    } catch {}
     await supabase.auth.signOut()
     setState({ status: 'ready', user: null, profile: null, error: null })
   }, [])
@@ -109,7 +149,11 @@ export function VolunteerProvider({ children }) {
     loadProfile(user)
   }, [loadProfile, state.user])
 
-  return <AuthContext.Provider value={{ ...state, signIn, signOut, retry }}>{children}</AuthContext.Provider>
+  return (
+    <AuthContext.Provider value={{ ...state, signIn, signOut, retry, setAvailability }}>
+      {children}
+    </AuthContext.Provider>
+  )
 }
 
 export function useVolunteer() {

@@ -664,3 +664,119 @@ button { font: inherit; color: inherit; }
   gap: 10px;
   margin-top: 10px;
 }
+
+
+/* ---------- Single-Order Dispatch & Availability ------------------------- */
+
+.single-order-wrap {
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.avail-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  cursor: pointer;
+}
+
+.avail-pill:disabled {
+  cursor: default;
+  opacity: 0.9;
+}
+
+.avail-pill--available {
+  border-color: rgba(52, 211, 153, 0.4);
+  background: rgba(52, 211, 153, 0.12);
+  color: #6ee7b7;
+}
+
+.avail-pill--busy {
+  border-color: rgba(245, 181, 68, 0.45);
+  background: rgba(245, 181, 68, 0.14);
+  color: #fcd34d;
+}
+
+.avail-pill--offline {
+  border-color: rgba(248, 113, 113, 0.4);
+  background: rgba(248, 113, 113, 0.12);
+  color: #fca5a5;
+}
+
+.order-card--incoming {
+  border-color: rgba(245, 181, 68, 0.55);
+  box-shadow: 0 0 0 1px rgba(245, 181, 68, 0.25), var(--shadow);
+}
+
+.order-card--accepted {
+  border-color: rgba(52, 211, 153, 0.5);
+  box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.2), var(--shadow);
+}
+
+.badge--accepted {
+  background: rgba(52, 211, 153, 0.15);
+  color: #6ee7b7;
+  border: 1px solid rgba(52, 211, 153, 0.35);
+}
+
+.order-card__decision {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.countdown-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(245, 181, 68, 0.12);
+  border: 1px solid rgba(245, 181, 68, 0.35);
+  color: #fde68a;
+  font-size: 14px;
+}
+
+.countdown-banner strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown-banner--urgent {
+  background: rgba(248, 113, 113, 0.16);
+  border-color: rgba(248, 113, 113, 0.55);
+  color: #fecaca;
+}
+
+.order-card__decision-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-danger-ghost {
+  background: rgba(248, 113, 113, 0.08);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  color: #fca5a5;
+  padding: 11px 16px;
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-danger-ghost:hover:not(:disabled) {
+  background: rgba(248, 113, 113, 0.18);
+}
+
+.btn-danger-ghost:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
