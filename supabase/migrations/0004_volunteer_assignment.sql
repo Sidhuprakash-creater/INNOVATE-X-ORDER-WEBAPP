@@ -760,7 +760,73 @@ grant execute on function public.admin_update_assignment_config(integer) to auth
 
 
 -- ---------------------------------------------------------------------------
--- 10. Realtime Publication
+-- 10. Allow removing staff/volunteers safely even if they delivered past orders
+-- ---------------------------------------------------------------------------
+
+alter table public.orders
+  drop constraint if exists orders_delivered_consistent;
+
+alter table public.orders
+  add constraint orders_delivered_consistent check (
+    (order_status = 'pending' and delivered_at is null and delivered_by is null)
+    or
+    (order_status = 'delivered' and delivered_at is not null)
+  );
+
+alter table public.orders
+  drop constraint if exists orders_delivered_by_fkey;
+
+alter table public.orders
+  add constraint orders_delivered_by_fkey
+  foreign key (delivered_by) references public.staff_profiles (id) on delete set null;
+
+create or replace function public.admin_remove_staff(p_user_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_staff_id uuid;
+begin
+  if not public.is_admin() then
+    raise exception using errcode = 'P0003', message = 'Only admins can remove staff accounts.';
+  end if;
+  if p_user_id = auth.uid() then
+    raise exception using errcode = 'P0004', message = 'You cannot remove your own account.';
+  end if;
+
+  select sp.id into v_staff_id
+  from public.staff_profiles sp
+  where sp.user_id = p_user_id;
+
+  if v_staff_id is null then
+    raise exception using errcode = 'P0004', message = 'That account is not a staff member.';
+  end if;
+
+  -- Release any pending orders currently assigned to this volunteer
+  update public.orders
+  set assigned_to = null,
+      assignment_status = 'WAITING',
+      assigned_at = null,
+      assignment_expires_at = null
+  where assigned_to = v_staff_id
+    and order_status = 'pending';
+
+  -- Clear delivered_by reference (order & delivered_at remain intact)
+  update public.orders
+  set delivered_by = null
+  where delivered_by = v_staff_id;
+
+  delete from auth.users where id = p_user_id;
+
+  -- Reassign any released pending orders to remaining available volunteers
+  perform public.assign_next_order();
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 11. Realtime Publication
 -- ---------------------------------------------------------------------------
 
 do $$

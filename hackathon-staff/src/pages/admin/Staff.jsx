@@ -34,6 +34,7 @@ export default function AdminStaff() {
   const [fieldErrors, setFieldErrors] = useState({})
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState(null)
+  const [pageError, setPageError] = useState(null)
   const [notice, setNotice] = useState(null)
   const [createdCreds, setCreatedCreds] = useState(null)
   const [copied, setCopied] = useState(false)
@@ -106,13 +107,14 @@ export default function AdminStaff() {
 
   const remove = async (member) => {
     if (member.user_id === myProfile?.user_id) return
-    if (!window.confirm(`Remove ${member.name} (${member.email})? They will lose access immediately.`)) return
+    if (!window.confirm(`Remove ${member.name} (${member.email || 'staff'})? They will lose access immediately.`)) return
     setRemovingId(member.user_id)
+    setPageError(null)
     const { error: removeError } = await staffService.removeStaff(member.user_id)
     setRemovingId(null)
     if (removeError) {
       setNotice(null)
-      setError(removeError.message)
+      setPageError(removeError.message)
       return
     }
     setNotice(`✓ ${member.name} removed.`)
@@ -162,6 +164,12 @@ export default function AdminStaff() {
             </span>
             <span className="muted">Email: {createdCreds.email}</span>
           </div>
+        </div>
+      )}
+
+      {pageError && (
+        <div className="notice notice--danger" role="alert">
+          {pageError}
         </div>
       )}
 
