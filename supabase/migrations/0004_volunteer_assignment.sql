@@ -136,6 +136,7 @@ as $$
 $$;
 
 drop policy if exists "orders: read own orders or staff" on public.orders;
+drop policy if exists "orders: read own orders or assigned volunteer or admin" on public.orders;
 create policy "orders: read own orders or assigned volunteer or admin"
   on public.orders for select
   to authenticated
