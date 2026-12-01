@@ -117,6 +117,7 @@ try {
   await pool.query(readMig('0002_admin_tools.sql'))
   await pool.query(readMig('0003_delete_products.sql'))
   await pool.query(readMig('0004_volunteer_assignment.sql'))
+  await pool.query(readMig('0005_staff_phone_and_timer.sql'))
 
   // Seed admin, participant, product, and 5 volunteers (V1..V5)
   const adminUserId = randomUUID()
@@ -301,6 +302,27 @@ try {
     await asUser(pool, adminUserId, 'authenticated', (c) => c.query(`select public.expire_and_reassign_orders()`))
     const { rows: [recovered] } = await pool.query(`select * from public.orders where id = $1`, [o.id])
     eq(recovered.assigned_to, vols[1].id, 'Recovered and reassigned to V2')
+  })
+
+  await test('TEST 11 — Staff Phone & Participant Volunteer Contact RLS', async () => {
+    await resetAll()
+    // Admin creates V6 with mandatory phone number
+    const { rows: [v6] } = await asUser(pool, adminUserId, 'authenticated', (c) =>
+      c.query(`select * from public.admin_create_staff_user('v6@test.com', 'Pass1234!', 'V6 Runner', 'volunteer', '9988776655')`),
+    )
+    eq(v6.phone, '9988776655', 'V6 phone saved')
+    await pool.query(`update public.staff_profiles set availability_status = 'OFFLINE' where role = 'volunteer' and id <> $1`, [v6.id])
+    await pool.query(`update public.staff_profiles set availability_status = 'AVAILABLE' where id = $1`, [v6.id])
+
+    const o = await placeOrder('TEAM_PH')
+    eq(o.assigned_to, v6.id, 'Order assigned to V6')
+
+    // Participant can read ONLY V6's phone, not V1's phone
+    const seen = await asUser(pool, partUserId, 'authenticated', (c) =>
+      c.query(`select id, name, phone from public.staff_profiles`),
+    )
+    assert(seen.rows.some((r) => r.id === v6.id && r.phone === '9988776655'), 'Participant sees assigned volunteer phone')
+    assert(!seen.rows.some((r) => r.id === vols[0].id), 'Participant cannot see unassigned volunteer profile')
   })
 
   console.log(`\nSummary: ${passed} passed, ${failed} failed\n`)

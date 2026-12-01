@@ -43,10 +43,10 @@ export default function Order() {
     load()
   }, [load])
 
-  // Status changes arrive live; on a (re)connection we refetch to be safe.
+  // Status changes arrive live; refetch so joined volunteer name & phone update too.
   const live = useOrderRealtime(orderId, (payload) => {
     if (payload?.new) setOrder((prev) => (prev ? { ...prev, ...payload.new } : prev))
-    else load(true)
+    load(true)
   })
 
   // Realtime is down: poll until the order is delivered.
@@ -118,7 +118,7 @@ export default function Order() {
         </p>
       </section>
 
-      <OrderStatus status={order.order_status} />
+      <OrderStatus status={order.order_status} order={order} />
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
         {delivered ? (

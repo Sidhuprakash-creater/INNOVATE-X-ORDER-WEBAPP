@@ -13,13 +13,14 @@ export const staffService = {
     return supabase.from('staff_profiles').select('*').order('created_at', { ascending: true })
   },
 
-  /** Create a staff auth user (email + password) with a role — admin-only RPC. */
-  createStaff(email, password, name, role) {
+  /** Create a staff auth user (email + password + phone) with a role — admin-only RPC. */
+  createStaff(email, password, name, role, phone) {
     return supabase.rpc('admin_create_staff_user', {
       p_email: email,
       p_password: password,
       p_name: name,
       p_role: role,
+      p_phone: phone,
     })
   },
 

@@ -5,7 +5,7 @@ import Loading from '../../components/Loading'
 import ErrorMessage from '../../components/ErrorMessage'
 import { useAuth } from '../../lib/auth'
 
-const initialForm = () => ({ name: '', email: '', password: '', role: 'volunteer', customEmail: false })
+const initialForm = () => ({ name: '', phone: '', email: '', password: '', role: 'volunteer', customEmail: false })
 
 function nameToEmail(name, role) {
   const slug = name
@@ -78,8 +78,10 @@ export default function AdminStaff() {
   const submit = async (event) => {
     event.preventDefault()
     const resolvedEmail = form.email.trim() || nameToEmail(form.name, form.role)
+    const phoneDigits = form.phone.replace(/\D/g, '')
     const found = {}
     if (!form.name.trim()) found.name = 'Name is required.'
+    if (phoneDigits.length < 10 || phoneDigits.length > 15) found.phone = 'Valid phone number (10–15 digits) is required.'
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(resolvedEmail)) found.email = 'Enter a valid email address.'
     if (form.password.length < 8) found.password = 'Password must be at least 8 characters.'
     setFieldErrors(found)
@@ -92,6 +94,7 @@ export default function AdminStaff() {
       form.password,
       form.name.trim(),
       form.role,
+      phoneDigits,
     )
     setSaving(false)
     if (createError) {
@@ -99,7 +102,7 @@ export default function AdminStaff() {
       return
     }
     setShowForm(false)
-    setCreatedCreds({ name: form.name.trim(), email: resolvedEmail, password: form.password, role: form.role })
+    setCreatedCreds({ name: form.name.trim(), phone: phoneDigits, email: resolvedEmail, password: form.password, role: form.role })
     setCopied(false)
     setNotice(null)
     load()
@@ -191,6 +194,7 @@ export default function AdminStaff() {
             <thead>
               <tr>
                 <th>Name</th>
+                <th>Phone</th>
                 <th>Email (ID)</th>
                 <th>Role</th>
                 <th>Created</th>
@@ -201,7 +205,8 @@ export default function AdminStaff() {
               {staff.map((member) => (
                 <tr key={member.user_id}>
                   <td>{member.name}</td>
-                  <td>{member.email}</td>
+                  <td>{member.phone || '—'}</td>
+                  <td>{member.email || '—'}</td>
                   <td>
                     <span className={`badge ${member.role === 'admin' ? 'badge--success' : 'badge--pending'}`}>
                       {member.role === 'admin' ? 'Admin' : 'Volunteer'}
@@ -244,6 +249,22 @@ export default function AdminStaff() {
                 placeholder="e.g. Priya Sharma"
               />
               {fieldErrors.name && <span className="field__error">{fieldErrors.name}</span>}
+            </label>
+
+            <label className="field">
+              <span className="field__label">Phone number *</span>
+              <input
+                name="phone"
+                type="tel"
+                inputMode="numeric"
+                className={`input ${fieldErrors.phone ? 'input--error' : ''}`}
+                value={form.phone}
+                onChange={update}
+                maxLength={15}
+                placeholder="e.g. 9876543210"
+                required
+              />
+              {fieldErrors.phone && <span className="field__error">{fieldErrors.phone}</span>}
             </label>
 
             <label className="field">

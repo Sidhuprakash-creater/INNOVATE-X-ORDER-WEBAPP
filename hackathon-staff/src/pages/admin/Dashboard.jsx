@@ -5,7 +5,7 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import PageHeader from '../../components/PageHeader'
 import StatsCard from '../../components/StatsCard'
-import OrdersTable from '../../components/OrdersTable'
+import OrdersTable, { LiveAcceptTimer } from '../../components/OrdersTable'
 import Loading from '../../components/Loading'
 import ErrorMessage from '../../components/ErrorMessage'
 import { LiveStatus } from '../../components/StatusBadge'
@@ -173,9 +173,16 @@ export default function AdminDashboard() {
                     </td>
                     <td>
                       {v.currentOrder ? (
-                        <span className={`badge ${v.currentOrder.assignment_status === 'ACCEPTED' ? 'badge--success' : 'badge--pending'}`}>
-                          {v.currentOrder.assignment_status}
-                        </span>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                          <span className={`badge ${v.currentOrder.assignment_status === 'ACCEPTED' ? 'badge--success' : 'badge--pending'}`} style={{ width: 'fit-content' }}>
+                            {v.currentOrder.assignment_status}
+                          </span>
+                          {v.currentOrder.accepted_at && (
+                            <small>
+                              <LiveAcceptTimer acceptedAt={v.currentOrder.accepted_at} />
+                            </small>
+                          )}
+                        </div>
                       ) : (
                         <span className="muted">—</span>
                       )}
