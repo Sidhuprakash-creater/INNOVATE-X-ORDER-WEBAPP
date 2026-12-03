@@ -138,7 +138,7 @@ export function VolunteerProvider({ children }) {
     try {
       await supabase.rpc('set_volunteer_availability', { p_status: 'OFFLINE' })
     } catch {}
-    await supabase.auth.signOut()
+    await supabase.auth.signOut({ scope: 'local' })
     setState({ status: 'ready', user: null, profile: null, error: null })
   }, [])
 

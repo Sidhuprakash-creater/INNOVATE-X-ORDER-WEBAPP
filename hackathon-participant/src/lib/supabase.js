@@ -9,4 +9,6 @@ export const configError =
     ? null
     : 'Supabase is not configured. Copy .env.example to .env and fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.'
 
-export const supabase = configError ? null : createClient(url, anonKey)
+export const supabase = configError
+  ? null
+  : createClient(url, anonKey, { auth: { storageKey: 'innovate-participant-auth' } })

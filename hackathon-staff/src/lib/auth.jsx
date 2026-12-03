@@ -98,7 +98,7 @@ export function AuthProvider({ children }) {
     return error ? { error: explainSignInError(error) } : { error: null }
   }, [])
 
-  const signOut = useCallback(() => supabase.auth.signOut(), [])
+  const signOut = useCallback(() => supabase.auth.signOut({ scope: 'local' }), [])
 
   const retry = useCallback(() => {
     const user = stateRef.current.user
