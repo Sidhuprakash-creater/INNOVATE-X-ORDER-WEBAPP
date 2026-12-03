@@ -1,18 +1,19 @@
 :root {
-  --bg: #0b0f17;
-  --surface: #141a26;
-  --surface-2: #1c2433;
-  --border: #263044;
-  --text: #e9edf5;
-  --muted: #97a2b8;
-  --accent: #6c5ce7;
-  --accent-strong: #8578f5;
+  --bg: #0f0e0b;
+  --surface: #191712;
+  --surface-2: #242119;
+  --border: #342f22;
+  --text: #faf6eb;
+  --muted: #b5ac96;
+  --accent: #f3c13a;
+  --accent-strong: #ffd966;
+  --accent-ink: #1a1508;
   --pending: #f5b544;
   --success: #34d399;
   --danger: #f87171;
   --radius: 14px;
   --radius-sm: 8px;
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -23,8 +24,9 @@
 body {
   margin: 0;
   min-height: 100dvh;
+  overflow-x: hidden;
   background: var(--bg);
-  background-image: radial-gradient(900px 420px at 50% -120px, rgba(108, 92, 231, 0.18), transparent 70%);
+  background-image: radial-gradient(900px 420px at 50% -120px, rgba(243, 193, 58, 0.16), transparent 70%);
   background-repeat: no-repeat;
   color: var(--text);
   font-family: var(--font);
@@ -55,7 +57,7 @@ button { font: inherit; color: inherit; }
   justify-content: space-between;
   gap: 16px;
   padding: 14px 20px;
-  background: rgba(11, 15, 23, 0.85);
+  background: rgba(15, 14, 11, 0.88);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
@@ -491,12 +493,14 @@ button { font: inherit; color: inherit; }
 }
 
 .btn-primary {
-  background: var(--accent);
-  color: #fff;
+  background: linear-gradient(135deg, var(--accent-strong) 0%, var(--accent) 100%);
+  color: var(--accent-ink);
+  font-weight: 700;
 }
 
 .btn-primary:hover {
   background: var(--accent-strong);
+  filter: brightness(1.04);
 }
 
 .btn-secondary {
@@ -779,4 +783,68 @@ button { font: inherit; color: inherit; }
 .btn-danger-ghost:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+
+/* ---------- Universal Mobile & Tablet Responsiveness ---------------------- */
+
+@media (max-width: 680px) {
+  .topbar {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    gap: 8px 10px;
+  }
+
+  .nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .nav a {
+    flex: 1;
+    text-align: center;
+  }
+
+  .topbar__user {
+    margin-left: auto;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .volunteer-badge__name {
+    max-width: 90px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .page {
+    padding: 16px 12px 32px;
+  }
+
+  .input,
+  select.input,
+  textarea.input {
+    font-size: 16px;
+  }
+
+  .order-card {
+    padding: 16px 14px;
+  }
+
+  .order-card__table-number {
+    font-size: clamp(36px, 11vw, 52px);
+  }
+}
+
+@media (max-width: 380px) {
+  .brand__tag {
+    display: none;
+  }
+
+  .avail-pill {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
 }
